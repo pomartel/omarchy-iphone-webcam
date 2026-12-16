@@ -23,6 +23,7 @@ import os
 import plistlib
 from pathlib import Path
 import queue
+import re
 import select
 import shutil
 import socket
@@ -46,6 +47,13 @@ INFO_DELAY = 0.25  # the phone needs a moment to apply a control
 START_GRACE = 8
 START_RETRY = 0.3
 MAX_FRAME = 16 * 1024 * 1024
+# Decoded size, which the compressed size says nothing about; 1080p takes half of it.
+MAX_PIXELS = 4 * 1024 * 1024
+MAX_SCANS = 16  # a progressive JPEG normally has 10
+# Markers that start a segment: tables, frame and scan headers, metadata.
+JPEG_SEGMENTS = {0xC0, 0xC1, 0xC2, 0xC4, 0xDA, 0xDB, 0xDD, *range(0xE0, 0xF0), 0xFE}
+# In compressed data, 0xFF is followed by 0x00, a restart marker or more 0xFF.
+JPEG_MARKER = re.compile(rb"\xff[^\x00\xd0-\xd7\xff]")
 PREVIEW_INTERVAL = 1 / 15
 # Decoding is most of the work; while no app uses the camera this is enough to keep it listed.
 IDLE_INTERVAL = 1
@@ -60,9 +68,9 @@ USBMUXD = "/var/run/usbmuxd"
 RUNTIME = os.path.join(os.environ.get("XDG_RUNTIME_DIR") or f"/run/user/{os.getuid()}", "phone-webcam")
 
 
-HEIGHT_FILE = os.path.join(
-    os.environ.get("XDG_STATE_HOME") or os.path.expanduser("~/.local/state"), "phone-webcam-height"
-)
+STATE = os.environ.get("XDG_STATE_HOME") or os.path.expanduser("~/.local/state")
+HEIGHT_FILE = os.path.join(STATE, "phone-webcam-height")
+ENABLED_FILE = os.path.join(STATE, "phone-webcam-enabled")
 
 
 class AppClosed(ConnectionRefusedError):
@@ -201,7 +209,41 @@ def read_frame(sock):
     size = struct.unpack("<I", recv_exact(sock, 4))[0]
     if not 0 < size <= MAX_FRAME:
         raise ConnectionError(f"invalid frame size {size}")
-    return recv_exact(sock, size)
+    return checked_jpeg(recv_exact(sock, size))
+
+
+def checked_jpeg(data):
+    """The one image in data, without what follows it. Raises unless it is complete and small
+    enough once decoded: both ffmpeg and the shell decode it."""
+    if data[:2] != b"\xff\xd8":
+        raise ConnectionError("not a JPEG frame")
+    at, sized, scans = 2, False, 0
+    while True:
+        if data[at:at + 1] != b"\xff":
+            raise ConnectionError("malformed JPEG frame")
+        while data[at + 1:at + 2] == b"\xff":  # padding
+            at += 1
+        marker = data[at + 1:at + 2]
+        if marker == b"\xd9" and scans:
+            return data[:at + 2]
+        length = int.from_bytes(data[at + 2:at + 4])
+        segment = data[at + 4:at + 2 + length]
+        if not marker or marker[0] not in JPEG_SEGMENTS or length < 2 or len(segment) != length - 2:
+            raise ConnectionError("malformed JPEG frame")
+        at += 2 + length
+        if marker[0] in (0xC0, 0xC1, 0xC2):
+            if sized or len(segment) < 6:
+                raise ConnectionError("unsupported JPEG frame")
+            height, width = struct.unpack_from(">HH", segment, 1)
+            if not 0 < width * height <= MAX_PIXELS:
+                raise ConnectionError(f"invalid picture size {width}x{height}")
+            sized = True
+        elif marker[0] == 0xDA:
+            scans += 1
+            end = JPEG_MARKER.search(data, at)
+            if not sized or scans > MAX_SCANS or not end:
+                raise ConnectionError("malformed JPEG frame")
+            at = end.start()
 
 
 def loopback_device():
@@ -268,7 +310,7 @@ class Camera:
         size = f"{size[0]}:{size[1]}"
         self.process = subprocess.Popen(
             ["ffmpeg", "-hide_banner", "-loglevel", "error", "-fflags", "nobuffer", "-threads", "1",
-             "-use_wallclock_as_timestamps", "1", "-f", "mjpeg", "-i", "pipe:0",
+             "-use_wallclock_as_timestamps", "1", "-max_pixels", str(MAX_PIXELS), "-f", "mjpeg", "-i", "pipe:0",
              "-vf", f"scale={size}:force_original_aspect_ratio=decrease:out_range=tv,"
                     f"pad={size}:-1:-1,format=yuv420p",
              "-fps_mode", "passthrough", "-f", "v4l2", device],
@@ -327,7 +369,7 @@ class Camera:
 
 class App:
     def __init__(self):
-        self.enabled = True
+        self.enabled = self.load_enabled()
         self.preview = False
         self.state = None
         self.used = False
@@ -364,6 +406,26 @@ class App:
             self.used = used
             self.emit(used=used)
 
+    def load_enabled(self):
+        """Filming starts by itself only once the user has turned the camera on."""
+        try:
+            with open(ENABLED_FILE) as file:
+                return file.read().strip() == "on"
+        except (OSError, ValueError):
+            return False
+
+    def set_enabled(self, enabled):
+        self.enabled = enabled
+        self.save(ENABLED_FILE, "on" if enabled else "off")
+
+    def save(self, path, value):
+        try:
+            os.makedirs(STATE, exist_ok=True)
+            with open(path, "w") as file:
+                file.write(f"{value}\n")
+        except OSError as error:
+            print(f"phonecam: cannot save {path}: {error}", file=sys.stderr)
+
     def load_height(self):
         try:
             with open(HEIGHT_FILE) as file:
@@ -375,18 +437,13 @@ class App:
     def set_height(self, height):
         self.height = height
         self.emit(height=height)
-        try:
-            os.makedirs(os.path.dirname(HEIGHT_FILE), exist_ok=True)
-            with open(HEIGHT_FILE, "w") as file:
-                file.write(f"{height}\n")
-        except OSError as error:
-            print(f"phonecam: cannot save the resolution: {error}", file=sys.stderr)
+        self.save(HEIGHT_FILE, height)
 
     def read_commands(self):
         for line in sys.stdin:
             command = line.strip()
             if command in ("on", "off"):
-                self.enabled = command == "on"
+                self.set_enabled(command == "on")
                 if not self.enabled:
                     self.mic.stop()
             elif command == "mic on":
@@ -531,7 +588,6 @@ class App:
             if phone is None:
                 if self.state != ("absent", "") and iphone_present():
                     raise ConnectionError("iPhone missing from usbmuxd")
-                self.enabled = True  # confirmed unplug
                 return self.set_state("absent")
         except (OSError, ValueError, KeyError, TypeError, struct.error):
             if not self.enabled:

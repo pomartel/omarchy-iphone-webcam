@@ -48,7 +48,8 @@ omarchy bar put pomartel.iphone-webcam --section right
 ## Use
 
 1. Plug in the iPhone, unlock it and trust the computer if prompted.
-2. Open DroidCam. The preview opens automatically when the camera is ready.
+2. Open DroidCam. The first time, click the bar icon, then the power button: the camera stays off until you turn it on.
+   From then on, it starts and the preview opens by themselves whenever DroidCam is ready.
 3. Choose 720p or 1080p before opening the camera in your meeting app.
 4. Select **iPhone Camera** as the camera. The bar icon changes color while an app reads it.
 
@@ -67,17 +68,21 @@ that may change with app updates.
 
 **Closing the preview keeps video streaming.** When no app reads the
 camera, the plugin reduces decoding to one frame per second. Use the power
-button to stop the stream. Reconnecting the phone or restarting the shell can
-start it again. Close DroidCam to keep it off.
+button to stop the stream. The camera then stays off, even after reconnecting
+the phone or restarting the shell, until you turn it on again.
 
 ## Privacy and permissions
 
 The plugin runs with your user permissions inside the Omarchy shell and starts
 a Python helper and FFmpeg. It connects to DroidCam through the local usbmuxd
 socket. It does not connect over Wi-Fi, upload media or save audio recordings.
+The camera is off until you first turn it on, and your last choice is remembered.
 Any application with permission to read the virtual camera can receive video
 while streaming. The colored icon indicates a reader, not whether the phone
 is filming. Mirroring changes only the preview.
+
+Each frame is checked before it is decoded: incomplete images, and those over
+4 megapixels, are refused and the stream restarts.
 
 Preview frames rotate through four temporary JPEGs in the user's runtime
 directory and are removed when the preview closes during normal operation.
@@ -108,7 +113,8 @@ especially if you have since added another virtual camera.
 ```bash
 sudo rm -i /etc/modules-load.d/phone-webcam.conf /etc/modprobe.d/phone-webcam.conf
 sudo rm -i /etc/udev/rules.d/71-phone-webcam.rules
-rm -i "${XDG_STATE_HOME:-$HOME/.local/state}/phone-webcam-height"
+rm -i "${XDG_STATE_HOME:-$HOME/.local/state}/phone-webcam-height" \
+  "${XDG_STATE_HOME:-$HOME/.local/state}/phone-webcam-enabled"
 ```
 
 Skip the udev command if you did not install the optional rule. The rule

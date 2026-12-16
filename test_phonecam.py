@@ -2,15 +2,32 @@
 
 import io
 import json
+import os
+import struct
+import tempfile
 import unittest
 from unittest.mock import MagicMock, Mock, patch
 
 import phonecam as p
 
 
+def segment(marker, body):
+    return bytes([0xFF, marker]) + struct.pack(">H", len(body) + 2) + body
+
+
+def jpeg(width=1280, height=720, sof=0xC0, scan=b"\x12\xff\x00\xff\xd0\x34", end=b"\xff\xd9"):
+    size = segment(sof, struct.pack(">BHHB", 8, height, width, 3) + bytes(9))
+    return b"\xff\xd8" + segment(0xE1, b"\xff\xd8\xff\xd9") + segment(0xDB, bytes(65)) + size \
+        + segment(0xDA, bytes(10)) + scan + end
+
+
 class WebcamTests(unittest.TestCase):
     def setUp(self):
+        state = self.enterContext(tempfile.TemporaryDirectory())
+        self.enterContext(patch.multiple(
+            p, STATE=state, ENABLED_FILE=os.path.join(state, "enabled"), HEIGHT_FILE=os.path.join(state, "height")))
         self.app = p.App()
+        self.app.enabled = True
         self.app.emit = Mock()
         self.app.clear_preview = Mock()
         self.usb = self.enterContext(patch.object(p, "usb_device", return_value=1))
@@ -34,7 +51,25 @@ class WebcamTests(unittest.TestCase):
         self.app.step()
         self.app.mic.stop.assert_called_once()
 
-    def test_manual_off_survives_mux_failure_until_unplug(self):
+    def test_off_until_turned_on(self):
+        app = p.App()
+        app.emit = Mock()
+        app.step()
+        self.assertEqual(app.state, ("off", ""))
+        self.stream.assert_not_called()
+
+    def test_choice_survives_restart(self):
+        for enabled in (True, False):
+            self.app.set_enabled(enabled)
+            self.assertEqual(p.App().enabled, enabled)
+
+    def test_unreadable_choice_means_off(self):
+        for content in (b"", b"\xff", b"yes"):
+            with open(p.ENABLED_FILE, "wb") as file:
+                file.write(content)
+            self.assertFalse(p.App().enabled)
+
+    def test_manual_off_survives_mux_failure_and_unplug(self):
         self.app.enabled = False
         self.usb.side_effect = [TimeoutError(), None, None]
         with patch.object(p, "iphone_present", side_effect=[True, False]):
@@ -43,8 +78,10 @@ class WebcamTests(unittest.TestCase):
                 self.assertFalse(self.app.enabled)
                 self.assertEqual(self.app.state, ("off", ""))
             self.app.step()
-            self.assertTrue(self.app.enabled)
             self.assertEqual(self.app.state, ("absent", ""))
+        self.usb.side_effect = None
+        self.app.step()
+        self.assertEqual(self.app.state, ("off", ""))
         self.stream.assert_not_called()
 
     def test_cleanup_failure_still_closes_camera(self):
@@ -87,6 +124,32 @@ class WebcamTests(unittest.TestCase):
         self.assertEqual(self.app.session, 1)
         self.assertIsNone(self.app.phone)
         self.app.emit.assert_any_call(state="live", error="")
+
+
+class FrameTests(unittest.TestCase):
+    def test_valid_frames(self):
+        for frame in (jpeg(), jpeg(1920, 1080), jpeg(sof=0xC2), jpeg(end=b"\xff\xff\xd9")):
+            self.assertEqual(p.checked_jpeg(frame), frame)
+
+    def test_drops_what_follows_the_image(self):
+        self.assertEqual(p.checked_jpeg(jpeg() + jpeg(60000, 60000)), jpeg())
+
+    def test_refused_frames(self):
+        frames = {
+            "oversized": jpeg(60000, 60000), "no height": jpeg(height=0), "lossless": jpeg(sof=0xC3),
+            "not a JPEG": b"\x89PNG", "empty": b"\xff\xd8\xff\xd9", "no end": jpeg(end=b""),
+            "second size": jpeg(end=segment(0xC0, struct.pack(">BHHB", 8, 60000, 60000, 3)) + b"\xff\xd9"),
+            "nested": jpeg(end=jpeg()), "scans": jpeg(end=segment(0xDA, bytes(10)) * 16 + b"\xff\xd9"),
+        }
+        for name, frame in frames.items():
+            with self.subTest(name), self.assertRaises(ConnectionError):
+                p.checked_jpeg(frame)
+
+    def test_truncated_anywhere(self):
+        frame = jpeg()
+        for size in range(len(frame)):
+            with self.subTest(size), self.assertRaises(ConnectionError):
+                p.checked_jpeg(frame[:size])
 
 
 class DeviceTests(unittest.TestCase):

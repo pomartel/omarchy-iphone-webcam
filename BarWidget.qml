@@ -251,6 +251,9 @@ BarWidget {
           GlyphButton {
             glyph: "󰐥"
             height: root.controlHeight
+            // A click would be lost while the helper restarts.
+            enabled: !(root.phase === "error" && root.service.error === "helper")
+            opacity: enabled ? 1 : 0.4
             tooltipText: strings.t(root.phase === "off" ? "turnOn" : "turnOff")
             foreground: root.phase === "off" ? Commons.Color.popups.text : Commons.Color.accent
             onClicked: root.service.setCamera(root.phase === "off")
