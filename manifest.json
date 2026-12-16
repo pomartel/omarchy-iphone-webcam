@@ -5,12 +5,12 @@
   "version": "1.2.2",
   "author": "pomartel",
   "license": "MIT",
-  "description": "Use your iPhone's camera instead of your laptop's webcam, over USB with DroidCam.",
+  "description": "Replace your laptop's webcam with your iPhone, over USB with DroidCam.",
   "kinds": ["service", "bar-widget"],
   "entryPoints": { "service": "Service.qml", "barWidget": "BarWidget.qml" },
   "barWidget": {
     "displayName": "iPhone Webcam",
-    "description": "Use your iPhone's camera instead of your laptop's webcam, over USB with DroidCam.",
+    "description": "Replace your laptop's webcam with your iPhone, over USB with DroidCam.",
     "category": "Tools",
     "allowMultiple": false,
     "defaultSection": "right"
