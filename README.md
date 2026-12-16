@@ -4,7 +4,7 @@ Use your iPhone as a USB webcam with DroidCam, live preview and camera controls.
 Open DroidCam on the phone and the Omarchy bar displays a live preview.
 The plugin sends video only. Keep using your usual microphone.
 
-![iPhone Webcam panel showing a simulated video call, zoom, focus, light, resolution, mirror and power controls](screenshots/readme.png)
+![iPhone Webcam panel showing a simulated video call, zoom, focus, light, resolution, mirror and power controls](preview.png)
 
 *Simulated video call with an AI-generated portrait in the QML panel.*
 
@@ -62,6 +62,15 @@ camera, the plugin reduces decoding to one frame per second. Use **Turn off**
 to stop the stream. Reconnecting the phone or restarting the shell can
 start it again. Close DroidCam to keep it off.
 
+## Privacy and permissions
+
+The plugin runs with your user permissions inside the Omarchy shell and starts
+a Python helper and FFmpeg. It connects to DroidCam through the local usbmuxd
+socket. It does not connect over Wi-Fi, upload video or request microphone access.
+Any application with permission to read the virtual camera can receive video
+while streaming. The colored icon indicates a reader, not whether the phone
+is filming. Mirroring changes only the preview.
+
 Preview frames rotate through four temporary JPEGs in the user's runtime
 directory and are removed when the preview closes during normal operation.
 
@@ -74,3 +83,32 @@ directory and are removed when the preview closes during normal operation.
 ## Tests
 
 Run `python3 -B -m unittest` from the repository root. The tests use simulated devices.
+
+## Removal
+
+Close DroidCam and applications using the webcam, then run:
+
+```bash
+omarchy plugin remove pomartel.iphone-webcam
+```
+
+The following cleanup is optional. Run it only if you created these files
+during setup and no other camera depends on them. Check their contents first,
+especially if you have since added another virtual camera.
+
+```bash
+sudo rm -i /etc/modules-load.d/phone-webcam.conf /etc/modprobe.d/phone-webcam.conf
+sudo rm -i /etc/udev/rules.d/71-phone-webcam.rules
+rm -i "${XDG_STATE_HOME:-$HOME/.local/state}/phone-webcam-height"
+```
+
+Skip the udev command if you did not install the optional rule. The rule
+allows members of the wheel group to write to the kernel event attribute of
+video devices named iPhone. Reboot after cleanup to discard the current
+device permissions and apply the module changes. Shared packages can stay installed.
+
+## License
+
+[MIT](LICENSE). This independent plugin is not affiliated with or endorsed
+by Apple or Dev47Apps. iPhone and DroidCam belong to their respective owners.
+The license covers this plugin, not the DroidCam app.

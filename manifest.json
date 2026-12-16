@@ -4,6 +4,7 @@
   "name": "iPhone Webcam",
   "version": "1.0.0",
   "author": "pomartel",
+  "license": "MIT",
   "description": "Use your iPhone as a USB webcam with DroidCam, live preview and camera controls.",
   "kinds": ["service", "bar-widget"],
   "entryPoints": { "service": "Service.qml", "barWidget": "BarWidget.qml" },
