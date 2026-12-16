@@ -2,9 +2,9 @@
 
 Use your iPhone as a USB webcam with DroidCam, live preview and camera controls.
 Open DroidCam on the phone and the Omarchy bar displays a live preview.
-The plugin sends video only. Keep using your usual microphone.
+Video starts with the microphone off. You can enable it from the preview.
 
-![iPhone Webcam panel showing a simulated video call, zoom, focus, light, resolution, mirror and power controls](screenshots/readme.png)
+![iPhone Webcam panel showing a simulated video call, zoom, focus, light, microphone, resolution, mirror and power controls](screenshots/readme.png)
 
 *Simulated video call with an AI-generated portrait in the QML panel.*
 
@@ -16,16 +16,16 @@ The plugin talks directly to the iOS app through usbmuxd. No desktop DroidCam cl
 On the standard Omarchy kernel, install the dependencies:
 
 ```bash
-omarchy-pkg-add python ffmpeg usbmuxd linux-omarchy-v4l2loopback v4l2loopback-utils
+omarchy-pkg-add python ffmpeg pipewire-audio speex usbmuxd linux-omarchy-v4l2loopback v4l2loopback-utils
 ```
 
 For other kernels, use a matching v4l2loopback module. If you already use
-virtual cameras, add a device named **iPhone** with exclusive capabilities
+virtual cameras, add a device named **iPhone Camera** with exclusive capabilities
 to your existing configuration. Otherwise, on a fresh setup with video10 free:
 
 ```bash
 echo v4l2loopback | sudo tee /etc/modules-load.d/phone-webcam.conf
-echo 'options v4l2loopback devices=1 video_nr=10 card_label="iPhone" exclusive_caps=1' | sudo tee /etc/modprobe.d/phone-webcam.conf
+echo 'options v4l2loopback devices=1 video_nr=10 card_label="iPhone Camera" exclusive_caps=1' | sudo tee /etc/modprobe.d/phone-webcam.conf
 ```
 
 Optional browser discovery fix: if a running browser misses the camera,
@@ -34,7 +34,7 @@ iPhone video device. You can skip it and reopen the browser instead.
 
 ```bash
 sudo tee /etc/udev/rules.d/71-phone-webcam.rules >/dev/null <<'RULE'
-ACTION=="add", SUBSYSTEM=="video4linux", ATTR{name}=="iPhone", RUN+="/usr/bin/chgrp wheel /sys%p/uevent", RUN+="/usr/bin/chmod g+w /sys%p/uevent"
+ACTION=="add", SUBSYSTEM=="video4linux", ATTR{name}=="iPhone Camera", RUN+="/usr/bin/chgrp wheel /sys%p/uevent", RUN+="/usr/bin/chmod g+w /sys%p/uevent"
 RULE
 ```
 
@@ -50,7 +50,11 @@ omarchy bar put pomartel.iphone-webcam --section right
 1. Plug in the iPhone, unlock it and trust the computer if prompted.
 2. Open DroidCam. The preview opens automatically when the camera is ready.
 3. Choose 720p or 1080p before opening the camera in your meeting app.
-4. Select **iPhone** as the camera. The bar icon changes color while an app reads it.
+4. Select **iPhone Camera** as the camera. The bar icon changes color while an app reads it.
+
+Click the microphone beside the flashlight to start audio, then select **iPhone Microphone** in your call. Allow DroidCam microphone access on iOS if prompted. Audio uses Speex and PipeWire (pw-cat), in mono at 16 kHz. Closing the panel leaves the microphone running. Click again to remove the source. Turning off the camera, changing resolution or losing the stream also turns the mic off. Check your meeting app for automatic fallback to another input.
+
+Upgrading from **iPhone**? The old camera name still works. To rename it, update the card label and the optional udev name match above, then reboot.
 
 Click the zoom value to reset to 1×. Focus, zoom and flashlight controls
 act on the phone. Mirroring affects only the preview. Controls depend on
@@ -66,7 +70,7 @@ start it again. Close DroidCam to keep it off.
 
 The plugin runs with your user permissions inside the Omarchy shell and starts
 a Python helper and FFmpeg. It connects to DroidCam through the local usbmuxd
-socket. It does not connect over Wi-Fi, upload video or request microphone access.
+socket. It does not connect over Wi-Fi, upload media or save audio recordings.
 Any application with permission to read the virtual camera can receive video
 while streaming. The colored icon indicates a reader, not whether the phone
 is filming. Mirroring changes only the preview.
@@ -77,7 +81,7 @@ directory and are removed when the preview closes during normal operation.
 ## Troubleshooting
 
 - No icon? Check the data cable and USB pairing. The icon hides when disconnected.
-- Missing virtual camera? Check `v4l2-ctl --list-devices` for **iPhone** and reboot after kernel updates.
+- Missing virtual camera? Check `v4l2-ctl --list-devices` for **iPhone Camera** and reboot after kernel updates.
 - Resolution disabled? Close applications reading the webcam.
 
 ## Tests
@@ -104,7 +108,7 @@ rm -i "${XDG_STATE_HOME:-$HOME/.local/state}/phone-webcam-height"
 
 Skip the udev command if you did not install the optional rule. The rule
 allows members of the wheel group to write to the kernel event attribute of
-video devices named iPhone. Reboot after cleanup to discard the current
+video devices named iPhone Camera. Reboot after cleanup to discard the current
 device permissions and apply the module changes. Shared packages can stay installed.
 
 ## License

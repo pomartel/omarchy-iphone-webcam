@@ -17,5 +17,9 @@
   "focus": "Refaire la mise au point",
   "light": "Lampe",
   "resolution": "Passer de 720p à 1080p et inversement",
-  "mirror": "Aperçu miroir"
+  "mirror": "Aperçu miroir",
+  "mic.off": "Activer le micro de l’iPhone",
+  "mic.on": "Désactiver le micro de l’iPhone",
+  "mic.starting": "Activation du micro (cliquer pour annuler)",
+  "mic.error": "Micro indisponible. Cliquer pour réessayer."
 }

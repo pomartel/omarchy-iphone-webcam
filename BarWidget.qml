@@ -144,6 +144,15 @@ BarWidget {
 
           Control { iconText: "󰋱"; command: "focus"; tooltipText: strings.t("focus") }
           Control { iconText: "󰉄"; command: "light"; on: root.live && root.service.light; tooltipText: strings.t("light") }
+          Control {
+            readonly property string mic: root.service ? root.service.mic : "off"
+            on: mic === "on"
+            iconText: on ? "󰍬" : "󰍭"
+            command: on || mic === "starting" ? "mic off" : "mic on"
+            tooltipText: strings.t("mic." + mic)
+            foreground: mic === "error" ? Commons.Color.urgent
+              : on || mic === "starting" ? Commons.Color.accent : Commons.Color.popups.text
+          }
         }
 
         Row {

@@ -23,6 +23,17 @@ class WebcamTests(unittest.TestCase):
         self.camera.started = False
         self.camera.deadline = float("inf")
 
+    def test_microphone_requires_live_phone(self):
+        with patch("microphone.threading.Thread") as worker:
+            self.app.mic.start(lambda: self.app.phone)
+            worker.assert_not_called()
+
+    def test_video_loss_stops_microphone(self):
+        self.ready.return_value = True
+        self.app.mic = Mock()
+        self.app.step()
+        self.app.mic.stop.assert_called_once()
+
     def test_manual_off_survives_mux_failure_until_unplug(self):
         self.app.enabled = False
         self.usb.side_effect = [TimeoutError(), None, None]
@@ -82,7 +93,7 @@ class DeviceTests(unittest.TestCase):
         other, target = MagicMock(), MagicMock()
         other.name, target.name = "video1", "video10"
         (other / "name").read_text.return_value = "OBS"
-        (target / "name").read_text.return_value = "iPhone\n"
+        (target / "name").read_text.return_value = "iPhone Camera\n"
         with patch.object(p.Path, "glob", side_effect=[[other, target], [other]]):
             self.assertEqual(p.loopback_device(), "/dev/video10")
             self.assertIsNone(p.loopback_device())

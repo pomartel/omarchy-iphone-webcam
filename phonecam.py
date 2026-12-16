@@ -1,15 +1,17 @@
 #!/usr/bin/env python3
-"""Streams DroidCam (iOS) over USB into a v4l2loopback camera, without sound.
+"""Streams DroidCam (iOS) over USB into a v4l2loopback camera, with optional microphone audio.
 
 Talks to usbmuxd directly, so neither iproxy nor the DroidCam client is needed.
 stdout: one JSON object per line, {"state": ..., "error": ...}, {"frame": path} or
 {"used": whether an app reads the camera}, {"height": 720 or 1080} or
 {"zoom": level, "zoomMin": ..., "zoomMax": ..., "light": bool}, as the phone reports them.
 stdin: on, off, preview on, preview off, height 720, height 1080, zoom in, zoom out, zoom reset,
-focus, light. Exits when stdin closes.
+focus, light, mic on, mic off. Exits when stdin closes.
 States: absent, waiting (DroidCam is not open on the phone), starting (turned back on),
 live, off, error.
 """
+
+from microphone import Microphone
 
 import fcntl
 import glob
@@ -193,13 +195,17 @@ def read_frame(sock):
 
 
 def loopback_device():
+    legacy = None
     for path in Path("/sys/devices/virtual/video4linux").glob("video*"):
         try:
-            if (path / "name").read_text().strip() == "iPhone":
+            name = (path / "name").read_text().strip()
+            if name == "iPhone":
+                legacy = f"/dev/{path.name}"
+            if name == "iPhone Camera":
                 return f"/dev/{path.name}"
         except FileNotFoundError:
             continue
-    return None
+    return legacy
 
 
 def is_capturing(device):
@@ -320,6 +326,8 @@ class App:
         self.controls = queue.SimpleQueue()
         self.phone = None  # while it is streaming
         self.session = 0
+        self.output_lock = threading.Lock()
+        self.mic = Microphone(connect, recv_exact, self.emit)
         self.info_wanted = threading.Event()
         self.zoom_reset = False
         self.wake = threading.Event()
@@ -327,7 +335,8 @@ class App:
         self.preview_at = 0
 
     def emit(self, **message):
-        print(json.dumps(message), flush=True)
+        with self.output_lock:
+            print(json.dumps(message), flush=True)
 
     def set_state(self, state, error=""):
         if self.state != (state, error):
@@ -366,6 +375,12 @@ class App:
             command = line.strip()
             if command in ("on", "off"):
                 self.enabled = command == "on"
+                if not self.enabled:
+                    self.mic.stop()
+            elif command == "mic on":
+                self.mic.start(lambda: self.phone if self.enabled else None)
+            elif command == "mic off":
+                self.mic.stop()
             elif command in ("preview on", "preview off"):
                 self.preview = command == "preview on"
                 self.info_wanted.set()
@@ -377,6 +392,7 @@ class App:
             elif command in CONTROLS:
                 self.controls.put(CONTROLS[command])
             self.wake.set()
+        self.mic.stop()
         shutil.rmtree(RUNTIME, ignore_errors=True)
         # ffmpeg ends by itself: its input closes with this process.
         os._exit(0)
@@ -442,6 +458,7 @@ class App:
                 sock.sendall(b"CMD /v1/stop")
             finally:
                 self.phone = None
+                self.mic.stop()
                 self.session += 1
                 try:
                     self.clear_preview()

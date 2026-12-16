@@ -18,6 +18,7 @@ Item {
   property real zoom: 0
   property real zoomMin: 1
   property real zoomMax: 1
+  property string mic: "off"
   property bool light: false
   property bool openWhenReady: false
   property double interruptedAt: 0
@@ -37,6 +38,7 @@ Item {
       frame = ""
       zoom = 0
       zoomMin = zoomMax = 1
+      mic = "off"
       light = false
     }
   }
@@ -46,7 +48,9 @@ Item {
   function receive(line) {
     var message
     try { message = JSON.parse(line) } catch (e) { return }
-    if (message.frame) {
+    if (message.mic && phase === "live") {
+      mic = message.mic
+    } else if (message.frame) {
       if (phase === "live" && previews > 0) frame = "file://" + message.frame
     } else if (message.zoom && phase === "live") {
       zoomMin = message.zoomMin
