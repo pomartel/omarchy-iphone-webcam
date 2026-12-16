@@ -79,9 +79,10 @@ class WebcamTests(unittest.TestCase):
 
     def test_reconnect_refreshes_controls(self):
         self.ready.return_value = True
-        self.app.preview = True
+        self.app.camera = 0
         self.app.show_preview = Mock()
         self.app.step()
+        self.assertEqual(self.app.camera_wanted, 0)
         self.assertTrue(self.app.info_wanted.is_set())
         self.assertEqual(self.app.session, 1)
         self.assertIsNone(self.app.phone)
@@ -119,6 +120,26 @@ class DeviceTests(unittest.TestCase):
             data = dict(zmValue=zoom, zmMin=1, zmMax=6, led_on=0)
             with patch.object(p, "http", return_value=json.dumps(data)), self.assertRaises(ValueError):
                 p.camera_info(1)
+
+    def test_front_camera_has_no_light(self):
+        data = dict(zmValue=1, zmMin=1, zmMax=6, led_on=-1, active=0)
+        with patch.object(p, "http", return_value=json.dumps(data)):
+            info = p.camera_info(1)
+        self.assertIsNone(info["light"])
+        self.assertEqual(info["camera"], 0)
+
+    def test_camera_list(self):
+        with patch.object(p, "http", side_effect=[b"Front\nBack", ValueError()]):
+            self.assertEqual(p.camera_list(1), ["Front", "Back"])
+            self.assertEqual(p.camera_list(1), [])
+
+    def test_switch_camera(self):
+        app = p.App()
+        app.phone, app.camera_wanted = 1, 0
+        with patch.object(p, "http") as http:
+            app.switch_camera()
+            app.switch_camera()
+        http.assert_called_once_with(1, b"PUT /v1/camera/active/0")
 
 
 if __name__ == "__main__":

@@ -4,9 +4,10 @@
 Talks to usbmuxd directly, so neither iproxy nor the DroidCam client is needed.
 stdout: one JSON object per line, {"state": ..., "error": ...}, {"frame": path} or
 {"used": whether an app reads the camera}, {"height": 720 or 1080} or
-{"zoom": level, "zoomMin": ..., "zoomMax": ..., "light": bool}, as the phone reports them.
+{"zoom": level, "zoomMin": ..., "zoomMax": ..., "light": bool or null without a light,
+"camera": index, "cameras": [names]}, as the phone reports them.
 stdin: on, off, preview on, preview off, height 720, height 1080, zoom in, zoom out, zoom reset,
-focus, light, mic on, mic off. Exits when stdin closes.
+focus, light, camera INDEX, mic on, mic off. Exits when stdin closes.
 States: absent, waiting (DroidCam is not open on the phone), starting (turned back on),
 live, off, error.
 """
@@ -170,9 +171,18 @@ def camera_info(device):
     low, zoom, high = (info[key] for key in ("zmMin", "zmValue", "zmMax"))
     if not all(type(n) in (int, float) and math.isfinite(n) for n in (low, zoom, high)):
         raise ValueError("invalid zoom")
-    if not 0 < low <= zoom <= high or info["led_on"] not in (0, 1):
+    if not 0 < low <= zoom <= high or info["led_on"] not in (-1, 0, 1) or type(info["active"]) is not int:
         raise ValueError("invalid camera controls")
-    return {"zoom": zoom, "zoomMin": low, "zoomMax": high, "light": bool(info["led_on"])}
+    light = None if info["led_on"] == -1 else bool(info["led_on"])  # the front camera has none
+    return {"zoom": zoom, "zoomMin": low, "zoomMax": high, "light": light, "camera": info["active"]}
+
+
+def camera_list(device):
+    """Names in the order of DroidCam's camera numbers, such as Front, Back, Telephoto, Ultrawide."""
+    try:
+        return http(device, b"GET /v1/camera/camera_list").decode().split()
+    except ValueError:  # not offered by this version of the app
+        return []
 
 
 def open_stream(device, size):
@@ -330,6 +340,8 @@ class App:
         self.mic = Microphone(connect, recv_exact, self.emit)
         self.info_wanted = threading.Event()
         self.zoom_reset = False
+        self.camera = None  # chosen in the panel; DroidCam returns to Back with every stream
+        self.camera_wanted = None
         self.wake = threading.Event()
         self.preview_index = 0
         self.preview_at = 0
@@ -388,6 +400,9 @@ class App:
                 self.set_height(int(command.split()[1]))
             elif command == "zoom reset":
                 self.zoom_reset = True
+                self.info_wanted.set()
+            elif command.startswith("camera ") and command[7:].isdecimal():
+                self.camera = self.camera_wanted = int(command[7:])
                 self.info_wanted.set()
             elif command in CONTROLS:
                 self.controls.put(CONTROLS[command])
@@ -451,8 +466,8 @@ class App:
                         announce(output)
                         self.set_state("live")
                         self.phone = phone
-                        if self.preview:
-                            self.info_wanted.set()
+                        self.camera_wanted = self.camera
+                        self.info_wanted.set()
                     self.show_preview(frame)
                     self.set_used(camera.usage.active)
                 sock.sendall(b"CMD /v1/stop")
@@ -475,19 +490,32 @@ class App:
             except (OSError, ValueError, HTTPException, struct.error) as error:
                 print(f"phonecam: cannot reset the zoom: {error}", file=sys.stderr)
 
+    def switch_camera(self):
+        phone, wanted, self.camera_wanted = self.phone, self.camera_wanted, None
+        if wanted is not None and phone is not None:
+            try:
+                http(phone, b"PUT /v1/camera/active/%d" % wanted)
+            except (OSError, ValueError, HTTPException, struct.error) as error:
+                print(f"phonecam: cannot switch cameras: {error}", file=sys.stderr)
+
     def follow_info(self):
         """Own thread, so that asking never holds up the video."""
-        last = None
+        last = listed = None
+        cameras = []
         while True:
             if self.info_wanted.wait(INFO_INTERVAL if self.preview else None):
                 self.info_wanted.clear()
+                self.switch_camera()
                 self.reset_zoom()
                 time.sleep(INFO_DELAY)
             session, phone = self.session, self.phone
             if phone is None or not self.preview:
                 continue
             try:
-                info = camera_info(phone)
+                if listed != session:
+                    cameras = camera_list(phone)
+                    listed = session
+                info = camera_info(phone) | {"cameras": cameras}
             except (OSError, ValueError, KeyError, TypeError, OverflowError, HTTPException, struct.error):
                 continue
             if session == self.session and self.phone == phone and (session, info) != last:

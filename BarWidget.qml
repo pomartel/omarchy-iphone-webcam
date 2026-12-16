@@ -34,7 +34,10 @@ BarWidget {
     if (previewed) previewed.previews++
   }
 
-  onOpenedChanged: syncPreview()
+  property bool choosingCamera: false
+
+  onOpenedChanged: { choosingCamera = false; syncPreview() }
+  onLiveChanged: choosingCamera = false
   onServiceChanged: syncPreview()
   onPhaseChanged: if (phase === "absent") close()
   Component.onDestruction: if (previewed) previewed.previews--
@@ -81,7 +84,7 @@ BarWidget {
     bar: root.bar
     owner: root
     open: root.opened
-    contentWidth: popup.fittedContentWidth(Style.space(480))
+    contentWidth: popup.fittedContentWidth(Style.space(510))
     contentHeight: popup.fittedContentHeight(column.implicitHeight)
 
     Column {
@@ -124,6 +127,37 @@ BarWidget {
           font.family: Style.font.family
           font.pixelSize: Style.font.body
         }
+
+        Rectangle {
+          anchors.horizontalCenter: parent.horizontalCenter
+          anchors.bottom: parent.bottom
+          anchors.bottomMargin: Style.space(8)
+          width: cameraRow.implicitWidth + Style.space(8)
+          height: cameraRow.implicitHeight + Style.space(8)
+          visible: root.choosingCamera
+          color: Commons.Color.popups.background
+
+          Row {
+            id: cameraRow
+            anchors.centerIn: parent
+            spacing: Style.space(4)
+
+            Repeater {
+              model: root.service ? root.service.cameras : []
+
+              Button {
+                required property string modelData
+                required property int index
+                text: strings.t("camera." + modelData.toLowerCase(), modelData)
+                foreground: root.service && index === root.service.camera ? Commons.Color.accent : Commons.Color.popups.text
+                onClicked: {
+                  root.service.send("camera " + index)
+                  root.choosingCamera = false
+                }
+              }
+            }
+          }
+        }
       }
 
       Item {
@@ -161,7 +195,7 @@ BarWidget {
           }
 
           Control { glyph: "󰋱"; command: "focus"; tooltipText: strings.t("focus") }
-          Control { glyph: "󰉄"; command: "light"; on: root.live && root.service.light; tooltipText: strings.t("light") }
+          Control { glyph: "󰉄"; command: "light"; enabled: root.live && root.service.hasLight; on: root.live && root.service.light; tooltipText: strings.t("light") }
           Control {
             readonly property string mic: root.service ? root.service.mic : "off"
             on: mic === "on"
@@ -178,6 +212,16 @@ BarWidget {
           id: buttons
           anchors.right: parent.right
           spacing: Style.space(6)
+
+          GlyphButton {
+            glyph: "󱗙"
+            height: power.height
+            enabled: root.live && root.service.cameras.length > 1
+            opacity: enabled ? 1 : 0.4
+            tooltipText: strings.t("camera")
+            foreground: root.choosingCamera ? Commons.Color.accent : Commons.Color.popups.text
+            onClicked: root.choosingCamera = !root.choosingCamera
+          }
 
           // An app cannot follow a change of size while it reads the camera.
           Button {

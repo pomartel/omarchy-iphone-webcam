@@ -20,6 +20,10 @@ Item {
   property real zoomMax: 1
   property string mic: "off"
   property bool light: false
+  property bool hasLight: true
+  // DroidCam names its cameras; the index of the one in use is -1 until known.
+  property var cameras: []
+  property int camera: -1
   property bool openWhenReady: false
   property double interruptedAt: 0
   property bool mirrored: true
@@ -40,6 +44,9 @@ Item {
       zoomMin = zoomMax = 1
       mic = "off"
       light = false
+      hasLight = true
+      cameras = []
+      camera = -1
     }
   }
 
@@ -57,6 +64,9 @@ Item {
       zoomMax = message.zoomMax
       zoom = message.zoom
       light = message.light === true
+      hasLight = message.light !== null
+      cameras = message.cameras
+      camera = message.camera
     } else if (message.height) {
       videoHeight = message.height
     } else if (message.used !== undefined) {

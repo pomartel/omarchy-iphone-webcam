@@ -56,6 +56,10 @@ Click the microphone beside the flashlight to start audio, then select **iPhone 
 
 Upgrading from **iPhone**? The old camera name still works. To rename it, update the card label and the optional udev name match above, then reboot.
 
+Click the camera icon to choose a camera, such as front or ultra wide. The video
+freezes for a second or two while the iPhone switches. The choice lasts until the
+shell restarts. The front camera has no light.
+
 Click the zoom value to reset to 1×. Focus, zoom and flashlight controls
 act on the phone. Mirroring affects only the preview. Controls depend on
 the iOS app and camera. The plugin uses an unofficial DroidCam protocol
