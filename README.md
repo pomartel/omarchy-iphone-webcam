@@ -1,10 +1,10 @@
-# Phone Webcam for Omarchy
+# iPhone Webcam for Omarchy
 
-Use your iPhone as a USB webcam in Teams, Meet, OBS and other Linux apps.
+Use your iPhone as a USB webcam with DroidCam, live preview and camera controls.
 Open DroidCam on the phone and the Omarchy bar displays a live preview.
 The plugin sends video only. Keep using your usual microphone.
 
-![Phone Webcam panel showing a simulated video call, zoom, focus, light, resolution, mirror and power controls](screenshots/readme.png)
+![iPhone Webcam panel showing a simulated video call, zoom, focus, light, resolution, mirror and power controls](screenshots/readme.png)
 
 *Simulated video call with an AI-generated portrait in the QML panel.*
 
@@ -41,8 +41,8 @@ RULE
 Reboot to load the module and rules, then install the plugin:
 
 ```bash
-omarchy plugin add https://github.com/pomartel/omarchy-phone-webcam.git --enable
-omarchy bar put pomartel.phone-webcam --section right
+omarchy plugin add https://github.com/pomartel/omarchy-iphone-webcam.git --enable
+omarchy bar put pomartel.iphone-webcam --section right
 ```
 
 ## Use

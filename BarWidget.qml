@@ -6,7 +6,7 @@ import qs.Ui
 // Hidden until an iPhone is plugged in.
 BarWidget {
   id: root
-  moduleName: "pomartel.phone-webcam"
+  moduleName: "pomartel.iphone-webcam"
 
   property var service: bar && bar.shell ? bar.shell.serviceFor(moduleName) : null
   readonly property string phase: service ? service.phase : "absent"
@@ -16,7 +16,7 @@ BarWidget {
   readonly property string status: used ? strings.t("used") : phase === "error" ? strings.t("error." + service.error)
     : phase === "absent" ? "" : strings.t(phase)
   // The shell finds the widget by opened, open() and close():
-  //   omarchy-shell shell toggle pomartel.phone-webcam
+  //   omarchy-shell shell toggle pomartel.iphone-webcam
   property bool opened: false
   property var previewed: null
 

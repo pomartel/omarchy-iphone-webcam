@@ -41,7 +41,7 @@ Item {
     }
   }
 
-  function openPanel() { if (shell) shell.summon("pomartel.phone-webcam", "{}") }
+  function openPanel() { if (shell) shell.summon("pomartel.iphone-webcam", "{}") }
 
   function receive(line) {
     var message
