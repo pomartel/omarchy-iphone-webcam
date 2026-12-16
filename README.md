@@ -4,7 +4,7 @@ Use your iPhone as a USB webcam with DroidCam, live preview and camera controls.
 Open DroidCam on the phone and the Omarchy bar displays a live preview.
 Video starts with the microphone off. You can enable it from the preview.
 
-![iPhone Webcam panel showing a simulated video call, zoom, focus, light, microphone, resolution, mirror and power controls](screenshots/readme.png)
+![iPhone Webcam panel showing a simulated video call, with camera, zoom, focus, light, resolution, mirror, microphone and power controls](screenshots/readme.png)
 
 *Simulated video call with an AI-generated portrait in the QML panel.*
 
@@ -56,9 +56,9 @@ Click the microphone to start audio, then select **iPhone Microphone** in your c
 
 Upgrading from **iPhone**? The old camera name still works. To rename it, update the card label and the optional udev name match above, then reboot.
 
-Click the name of the camera to choose another, such as front or ultra wide. The video
-freezes for a second or two while the iPhone switches. The choice lasts until the
-shell restarts. The front camera has no light.
+Click the name of the camera to choose another: front, back, telephoto or ultra wide,
+depending on the iPhone. The video freezes for a second or two during the switch.
+The choice lasts until the shell restarts. The front camera has no light.
 
 Click the zoom value to reset to 1×. Focus, zoom and flashlight controls
 act on the phone. Mirroring affects only the preview. Controls depend on
@@ -86,6 +86,7 @@ directory and are removed when the preview closes during normal operation.
 
 - No icon? Check the data cable and USB pairing. The icon hides when disconnected.
 - Missing virtual camera? Check `v4l2-ctl --list-devices` for **iPhone Camera** and reboot after kernel updates.
+- Red icon while DroidCam is open? If the error persists, swipe the app closed on the iPhone and open it again. The plugin reconnects by itself.
 - Resolution disabled? Close applications reading the webcam.
 
 ## Tests
