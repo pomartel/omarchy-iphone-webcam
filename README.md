@@ -1,9 +1,8 @@
 # iPhone Webcam for Omarchy
 
-Use your iPhone as a USB webcam with DroidCam, live preview and camera controls.
-Open DroidCam on the phone and the Omarchy bar displays a live preview.
-Look sharper on your next call with the camera you already own.
-Switch lenses, zoom and refocus right from the bar, without touching your phone.
+Look sharper on your next call: use your iPhone's camera instead of your laptop's webcam.
+Plug it in, open DroidCam, and a live preview appears in your Omarchy bar.
+Switch lenses, zoom and refocus from there, without reaching for your phone.
 
 ![iPhone Webcam panel showing a simulated video call, with camera, zoom, focus, light, resolution, mirror, microphone and power controls](screenshots/readme.png)
 

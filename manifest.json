@@ -5,12 +5,12 @@
   "version": "1.2.2",
   "author": "pomartel",
   "license": "MIT",
-  "description": "Use your iPhone as a USB webcam with DroidCam, live preview and camera controls.",
+  "description": "Use your iPhone's camera instead of your laptop's webcam, over USB with DroidCam.",
   "kinds": ["service", "bar-widget"],
   "entryPoints": { "service": "Service.qml", "barWidget": "BarWidget.qml" },
   "barWidget": {
     "displayName": "iPhone Webcam",
-    "description": "Use your iPhone as a USB webcam with DroidCam, live preview and camera controls.",
+    "description": "Use your iPhone's camera instead of your laptop's webcam, over USB with DroidCam.",
     "category": "Tools",
     "allowMultiple": false,
     "defaultSection": "right"
