@@ -127,18 +127,21 @@ BarWidget {
             onClicked: root.service.send(command)
           }
 
-          Control { iconText: "󰛬"; command: "zoom out"; enabled: root.live && !(root.zoom > 0 && root.zoom <= root.service.zoomMin); tooltipText: strings.t("zoomOut") }
+          Row {
+            Control { iconText: "󰍴"; command: "zoom out"; enabled: root.live && !(root.zoom > 0 && root.zoom <= root.service.zoomMin); tooltipText: strings.t("zoomOut") }
 
-          Control {
-            width: Style.space(48)
-            text: root.live && root.zoom > 0 ? Commons.I18n.formatNumber(root.zoom, 1) + "×" : ""
-            command: "zoom reset"
-            horizontalPadding: 0
-            opacity: 1
-            tooltipText: strings.t("zoomReset")
+            Control {
+              width: Style.space(56)
+              text: root.live && root.zoom > 0 ? "󰍉 " + Commons.I18n.formatNumber(root.zoom, 1) + "×" : ""
+              command: "zoom reset"
+              horizontalPadding: 0
+              opacity: 1
+              tooltipText: strings.t("zoomReset")
+            }
+
+            Control { iconText: "󰐕"; command: "zoom in"; enabled: root.live && !(root.zoom > 0 && root.zoom >= root.service.zoomMax); tooltipText: strings.t("zoomIn") }
           }
 
-          Control { iconText: "󰛭"; command: "zoom in"; enabled: root.live && !(root.zoom > 0 && root.zoom >= root.service.zoomMax); tooltipText: strings.t("zoomIn") }
           Control { iconText: "󰋱"; command: "focus"; tooltipText: strings.t("focus") }
           Control { iconText: "󰉄"; command: "light"; on: root.live && root.service.light; tooltipText: strings.t("light") }
         }
