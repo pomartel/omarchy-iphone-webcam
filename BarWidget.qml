@@ -45,6 +45,24 @@ BarWidget {
 
   Commons.Translations { id: strings; directory: Qt.resolvedUrl("i18n") }
 
+  // Centers the glyph on its ink and gives it one size, which the icon font does not.
+  component GlyphButton: Button {
+    id: glyphButton
+    property string glyph: ""
+    property real glyphSize: Style.space(12)
+    width: glyph !== "" ? Style.space(33) : implicitWidth
+
+    OpticalGlyph {
+      anchors.fill: parent
+      visible: glyphButton.glyph !== ""
+      text: glyphButton.glyph
+      paintedSize: glyphButton.glyphSize
+      fontFamily: glyphButton.fontFamily
+      fontSize: glyphButton.iconSize
+      color: glyphButton.foreground
+    }
+  }
+
   WidgetButton {
     id: button
     anchors.fill: parent
@@ -116,7 +134,7 @@ BarWidget {
           anchors.left: parent.left
           spacing: Style.space(6)
 
-          component Control: Button {
+          component Control: GlyphButton {
             property string command: ""
             property bool on: false
             height: power.height
@@ -142,12 +160,13 @@ BarWidget {
             Control { iconText: "󰐕"; command: "zoom in"; enabled: root.live && !(root.zoom > 0 && root.zoom >= root.service.zoomMax); tooltipText: strings.t("zoomIn") }
           }
 
-          Control { iconText: "󰋱"; command: "focus"; tooltipText: strings.t("focus") }
-          Control { iconText: "󰉄"; command: "light"; on: root.live && root.service.light; tooltipText: strings.t("light") }
+          Control { glyph: "󰋱"; command: "focus"; tooltipText: strings.t("focus") }
+          Control { glyph: "󰉄"; command: "light"; on: root.live && root.service.light; tooltipText: strings.t("light") }
           Control {
             readonly property string mic: root.service ? root.service.mic : "off"
             on: mic === "on"
-            iconText: on ? "󰍬" : "󰍭"
+            glyph: on ? "󰍬" : "󰍭"
+            glyphSize: Style.space(13)  // its thin shape looks smaller than the others
             command: on || mic === "starting" ? "mic off" : "mic on"
             tooltipText: strings.t("mic." + mic)
             foreground: mic === "error" ? Commons.Color.urgent
@@ -171,8 +190,8 @@ BarWidget {
             onClicked: root.service.toggleHeight()
           }
 
-          Button {
-            iconText: "󱃧"
+          GlyphButton {
+            glyph: "󱃧"
             height: power.height
             tooltipText: strings.t("mirror")
             foreground: root.service && root.service.mirrored ? Commons.Color.accent : Commons.Color.popups.text
