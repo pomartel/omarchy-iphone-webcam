@@ -1,0 +1,21 @@
+{
+  "waiting": "Ouvrez DroidCam sur l’iPhone",
+  "starting": "Démarrage de la caméra…",
+  "live": "Caméra prête",
+  "used": "Caméra utilisée",
+  "off": "Caméra désactivée",
+  "error.no-loopback": "Caméra virtuelle absente (v4l2loopback)",
+  "error.usb": "Communication USB impossible, nouvel essai",
+  "error.stream": "Flux vidéo interrompu, nouvel essai",
+  "error.output": "Caméra virtuelle indisponible, nouvel essai",
+  "error.helper": "Le programme de la webcam s’est arrêté, redémarrage",
+  "turnOn": "Activer",
+  "turnOff": "Désactiver",
+  "zoomOut": "Zoom arrière",
+  "zoomReset": "Revenir à 1×",
+  "zoomIn": "Zoom avant",
+  "focus": "Refaire la mise au point",
+  "light": "Lampe",
+  "resolution": "Passer de 720p à 1080p et inversement",
+  "mirror": "Aperçu miroir"
+}

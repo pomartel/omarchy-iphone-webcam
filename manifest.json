@@ -1,0 +1,17 @@
+{
+  "schemaVersion": 1,
+  "id": "pomartel.phone-webcam",
+  "name": "Phone webcam",
+  "version": "1.0.0",
+  "author": "pomartel",
+  "description": "Uses an iPhone running DroidCam over USB as a webcam, with a live preview",
+  "kinds": ["service", "bar-widget"],
+  "entryPoints": { "service": "Service.qml", "barWidget": "BarWidget.qml" },
+  "barWidget": {
+    "displayName": "Phone webcam",
+    "description": "Appears when an iPhone is plugged in; click for the preview",
+    "category": "Tools",
+    "allowMultiple": false,
+    "defaultSection": "right"
+  }
+}
