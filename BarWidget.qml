@@ -96,7 +96,7 @@ BarWidget {
     bar: root.bar
     owner: root
     open: root.opened
-    contentWidth: popup.fittedContentWidth(Style.space(530))
+    contentWidth: popup.fittedContentWidth(Style.space(510))
     contentHeight: popup.fittedContentHeight(column.implicitHeight)
 
     Column {
@@ -184,7 +184,7 @@ BarWidget {
           Button {
             readonly property string name: root.live && root.service.cameras[root.service.camera] || ""
             text: name ? strings.t("camera." + name.toLowerCase(), name) : ""
-            width: Style.space(104)
+            width: Style.space(80)
             height: root.controlHeight
             leftAlign: true
             horizontalPadding: Style.space(8)
