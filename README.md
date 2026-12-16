@@ -4,9 +4,9 @@ Use your iPhone as a USB webcam in Teams, Meet, OBS and other Linux apps.
 Open DroidCam on the phone and the Omarchy bar displays a live preview.
 The plugin sends video only. Keep using your usual microphone.
 
-![Phone Webcam panel showing a simulated sunset, zoom, focus, light, resolution, mirror and power controls](screenshots/readme.png)
+![Phone Webcam panel showing a simulated video call, zoom, focus, light, resolution, mirror and power controls](screenshots/readme.png)
 
-*Simulated camera feed in the plugin's QML panel.*
+*Simulated video call with an AI-generated portrait in the QML panel.*
 
 ## Setup
 
