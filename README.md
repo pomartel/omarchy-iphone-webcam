@@ -2,7 +2,8 @@
 
 Use your iPhone as a USB webcam with DroidCam, live preview and camera controls.
 Open DroidCam on the phone and the Omarchy bar displays a live preview.
-Video starts with the microphone off. You can enable it from the preview.
+Look sharper on your next call with the camera you already own.
+Switch lenses, zoom and refocus right from the bar, without touching your phone.
 
 ![iPhone Webcam panel showing a simulated video call, with camera, zoom, focus, light, resolution, mirror, microphone and power controls](screenshots/readme.png)
 
@@ -52,7 +53,7 @@ omarchy bar put pomartel.iphone-webcam --section right
 3. Choose 720p or 1080p before opening the camera in your meeting app.
 4. Select **iPhone Camera** as the camera. The bar icon changes color while an app reads it.
 
-Click the microphone to start audio, then select **iPhone Microphone** in your call. Allow DroidCam microphone access on iOS if prompted. Audio uses Speex and PipeWire (pw-cat), in mono at 16 kHz. Closing the panel leaves the microphone running. Click again to remove the source. Turning off the camera, changing resolution or losing the stream also turns the mic off. Check your meeting app for automatic fallback to another input.
+The microphone starts off. Click it to start audio, then select **iPhone Microphone** in your call. Allow DroidCam microphone access on iOS if prompted. Audio uses Speex and PipeWire (pw-cat), in mono at 16 kHz. Closing the panel leaves the microphone running. Click again to remove the source. Turning off the camera, changing resolution or losing the stream also turns the mic off. Check your meeting app for automatic fallback to another input.
 
 Upgrading from **iPhone**? The old camera name still works. To rename it, update the card label and the optional udev name match above, then reboot.
 
