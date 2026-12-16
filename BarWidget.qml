@@ -35,6 +35,7 @@ BarWidget {
   }
 
   property bool choosingCamera: false
+  readonly property real controlHeight: Style.space(30)
 
   onOpenedChanged: { choosingCamera = false; syncPreview() }
   onLiveChanged: choosingCamera = false
@@ -66,6 +67,17 @@ BarWidget {
     }
   }
 
+  component Control: GlyphButton {
+    property string command: ""
+    property bool on: false
+    height: root.controlHeight
+    enabled: root.live
+    opacity: enabled ? 1 : 0.4
+    // The kit's "selected" look is too close to hovered, as right after a click.
+    foreground: on ? Commons.Color.accent : Commons.Color.popups.text
+    onClicked: root.service.send(command)
+  }
+
   WidgetButton {
     id: button
     anchors.fill: parent
@@ -84,7 +96,7 @@ BarWidget {
     bar: root.bar
     owner: root
     open: root.opened
-    contentWidth: popup.fittedContentWidth(Style.space(510))
+    contentWidth: popup.fittedContentWidth(Style.space(530))
     contentHeight: popup.fittedContentHeight(column.implicitHeight)
 
     Column {
@@ -129,9 +141,9 @@ BarWidget {
         }
 
         Rectangle {
-          anchors.horizontalCenter: parent.horizontalCenter
+          anchors.left: parent.left
           anchors.bottom: parent.bottom
-          anchors.bottomMargin: Style.space(8)
+          anchors.margins: Style.space(8)
           width: cameraRow.implicitWidth + Style.space(8)
           height: cameraRow.implicitHeight + Style.space(8)
           visible: root.choosingCamera
@@ -168,15 +180,18 @@ BarWidget {
           anchors.left: parent.left
           spacing: Style.space(6)
 
-          component Control: GlyphButton {
-            property string command: ""
-            property bool on: false
-            height: power.height
-            enabled: root.live
-            opacity: enabled ? 1 : 0.4
-            // The kit's "selected" look is too close to hovered, as right after a click.
-            foreground: on ? Commons.Color.accent : Commons.Color.popups.text
-            onClicked: root.service.send(command)
+          // As wide as the longest name, so that the others stay in place.
+          Button {
+            readonly property string name: root.live && root.service.cameras[root.service.camera] || ""
+            text: name ? strings.t("camera." + name.toLowerCase(), name) : ""
+            width: Style.space(104)
+            height: root.controlHeight
+            leftAlign: true
+            horizontalPadding: Style.space(8)
+            enabled: root.live && root.service.cameras.length > 1
+            tooltipText: strings.t("camera")
+            foreground: root.choosingCamera ? Commons.Color.accent : Commons.Color.popups.text
+            onClicked: root.choosingCamera = !root.choosingCamera
           }
 
           Row {
@@ -196,6 +211,32 @@ BarWidget {
 
           Control { glyph: "󰋱"; command: "focus"; tooltipText: strings.t("focus") }
           Control { glyph: "󰉄"; command: "light"; enabled: root.live && root.service.hasLight; on: root.live && root.service.light; tooltipText: strings.t("light") }
+        }
+
+        Row {
+          id: buttons
+          anchors.right: parent.right
+          spacing: Style.space(6)
+
+          // An app cannot follow a change of size while it reads the camera.
+          Button {
+            text: root.service && root.service.videoHeight ? root.service.videoHeight + "p" : ""
+            height: root.controlHeight
+            enabled: root.live && !root.used
+            opacity: enabled ? 1 : 0.4
+            tooltipText: strings.t("resolution")
+            foreground: Commons.Color.popups.text
+            onClicked: root.service.toggleHeight()
+          }
+
+          GlyphButton {
+            glyph: "󱃧"
+            height: root.controlHeight
+            tooltipText: strings.t("mirror")
+            foreground: root.service && root.service.mirrored ? Commons.Color.accent : Commons.Color.popups.text
+            onClicked: root.service.mirrored = !root.service.mirrored
+          }
+
           Control {
             readonly property string mic: root.service ? root.service.mic : "off"
             on: mic === "on"
@@ -206,47 +247,12 @@ BarWidget {
             foreground: mic === "error" ? Commons.Color.urgent
               : on || mic === "starting" ? Commons.Color.accent : Commons.Color.popups.text
           }
-        }
-
-        Row {
-          id: buttons
-          anchors.right: parent.right
-          spacing: Style.space(6)
 
           GlyphButton {
-            glyph: "󱗙"
-            height: power.height
-            enabled: root.live && root.service.cameras.length > 1
-            opacity: enabled ? 1 : 0.4
-            tooltipText: strings.t("camera")
-            foreground: root.choosingCamera ? Commons.Color.accent : Commons.Color.popups.text
-            onClicked: root.choosingCamera = !root.choosingCamera
-          }
-
-          // An app cannot follow a change of size while it reads the camera.
-          Button {
-            text: root.service && root.service.videoHeight ? root.service.videoHeight + "p" : ""
-            height: power.height
-            enabled: root.live && !root.used
-            opacity: enabled ? 1 : 0.4
-            tooltipText: strings.t("resolution")
-            foreground: Commons.Color.popups.text
-            onClicked: root.service.toggleHeight()
-          }
-
-          GlyphButton {
-            glyph: "󱃧"
-            height: power.height
-            tooltipText: strings.t("mirror")
-            foreground: root.service && root.service.mirrored ? Commons.Color.accent : Commons.Color.popups.text
-            onClicked: root.service.mirrored = !root.service.mirrored
-          }
-
-          Button {
-            id: power
-            text: strings.t(root.phase === "off" ? "turnOn" : "turnOff")
-            bordered: true
-            foreground: Commons.Color.popups.text
+            glyph: "󰐥"
+            height: root.controlHeight
+            tooltipText: strings.t(root.phase === "off" ? "turnOn" : "turnOff")
+            foreground: root.phase === "off" ? Commons.Color.popups.text : Commons.Color.accent
             onClicked: root.service.setCamera(root.phase === "off")
           }
         }

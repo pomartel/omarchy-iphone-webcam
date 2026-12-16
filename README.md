@@ -52,11 +52,11 @@ omarchy bar put pomartel.iphone-webcam --section right
 3. Choose 720p or 1080p before opening the camera in your meeting app.
 4. Select **iPhone Camera** as the camera. The bar icon changes color while an app reads it.
 
-Click the microphone beside the flashlight to start audio, then select **iPhone Microphone** in your call. Allow DroidCam microphone access on iOS if prompted. Audio uses Speex and PipeWire (pw-cat), in mono at 16 kHz. Closing the panel leaves the microphone running. Click again to remove the source. Turning off the camera, changing resolution or losing the stream also turns the mic off. Check your meeting app for automatic fallback to another input.
+Click the microphone to start audio, then select **iPhone Microphone** in your call. Allow DroidCam microphone access on iOS if prompted. Audio uses Speex and PipeWire (pw-cat), in mono at 16 kHz. Closing the panel leaves the microphone running. Click again to remove the source. Turning off the camera, changing resolution or losing the stream also turns the mic off. Check your meeting app for automatic fallback to another input.
 
 Upgrading from **iPhone**? The old camera name still works. To rename it, update the card label and the optional udev name match above, then reboot.
 
-Click the camera icon to choose a camera, such as front or ultra wide. The video
+Click the name of the camera to choose another, such as front or ultra wide. The video
 freezes for a second or two while the iPhone switches. The choice lasts until the
 shell restarts. The front camera has no light.
 
@@ -66,8 +66,8 @@ the iOS app and camera. The plugin uses an unofficial DroidCam protocol
 that may change with app updates.
 
 **Closing the preview keeps video streaming.** When no app reads the
-camera, the plugin reduces decoding to one frame per second. Use **Turn off**
-to stop the stream. Reconnecting the phone or restarting the shell can
+camera, the plugin reduces decoding to one frame per second. Use the power
+button to stop the stream. Reconnecting the phone or restarting the shell can
 start it again. Close DroidCam to keep it off.
 
 ## Privacy and permissions
