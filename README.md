@@ -4,7 +4,7 @@ Use your iPhone as a USB webcam with DroidCam, live preview and camera controls.
 Open DroidCam on the phone and the Omarchy bar displays a live preview.
 The plugin sends video only. Keep using your usual microphone.
 
-![iPhone Webcam panel showing a simulated video call, zoom, focus, light, resolution, mirror and power controls](preview.png)
+![iPhone Webcam panel showing a simulated video call, zoom, focus, light, resolution, mirror and power controls](screenshots/readme.png)
 
 *Simulated video call with an AI-generated portrait in the QML panel.*
 
