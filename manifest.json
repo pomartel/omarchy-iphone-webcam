@@ -2,7 +2,7 @@
   "schemaVersion": 1,
   "id": "pomartel.iphone-webcam",
   "name": "iPhone Webcam",
-  "version": "1.3.0",
+  "version": "1.3.1",
   "author": "pomartel",
   "license": "MIT",
   "description": "Replace your laptop's webcam with your iPhone, over USB with DroidCam.",

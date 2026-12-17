@@ -31,6 +31,8 @@ class WebcamTests(unittest.TestCase):
         self.app.emit = Mock()
         self.app.clear_preview = Mock()
         self.usb = self.enterContext(patch.object(p, "usb_device", return_value=1))
+        self.present = self.enterContext(patch.object(p, "iphone_present", return_value=True))
+        self.enterContext(patch.object(p, "UNPLUG_GRACE", 0))
         self.enterContext(patch.object(p, "announce"))
         self.output = self.enterContext(patch.object(p, "loopback_device", return_value="mock"))
         self.stream = self.enterContext(patch.object(p, "open_stream"))
@@ -72,13 +74,13 @@ class WebcamTests(unittest.TestCase):
     def test_manual_off_survives_mux_failure_and_unplug(self):
         self.app.enabled = False
         self.usb.side_effect = [TimeoutError(), None, None]
-        with patch.object(p, "iphone_present", side_effect=[True, False]):
-            for _ in range(2):
-                self.app.step()
-                self.assertFalse(self.app.enabled)
-                self.assertEqual(self.app.state, ("off", ""))
+        for _ in range(2):
             self.app.step()
-            self.assertEqual(self.app.state, ("absent", ""))
+            self.assertFalse(self.app.enabled)
+            self.assertEqual(self.app.state, ("off", ""))
+        self.present.return_value = False
+        self.app.step()
+        self.assertEqual(self.app.state, ("absent", ""))
         self.usb.side_effect = None
         self.app.step()
         self.assertEqual(self.app.state, ("off", ""))
@@ -108,6 +110,19 @@ class WebcamTests(unittest.TestCase):
         self.usb.side_effect = TimeoutError()
         self.app.step()
         self.assertEqual(self.app.state, ("error", "usb"))
+
+    def test_unplugging_is_not_an_error(self):
+        self.ready.return_value = True
+        self.app.show_preview = Mock()
+        self.present.return_value = False
+        self.app.step()  # the stream breaks
+        self.usb.side_effect = ConnectionRefusedError()  # usbmuxd left its socket
+        for enabled in (True, False):
+            self.app.enabled = enabled
+            self.app.step()
+            self.assertEqual(self.app.state, ("absent", ""))
+        for call in self.app.emit.call_args_list:
+            self.assertNotEqual(call.kwargs.get("state"), "error")
 
     def test_closed_app(self):
         self.stream.side_effect = p.AppClosed()

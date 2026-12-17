@@ -46,6 +46,7 @@ INFO_DELAY = 0.25  # the phone needs a moment to apply a control
 # DroidCam briefly refuses connections after a stream ends; until then it counts as starting.
 START_GRACE = 8
 START_RETRY = 0.3
+UNPLUG_GRACE = 0.5
 MAX_FRAME = 16 * 1024 * 1024
 # Decoded size, which the compressed size says nothing about; 1080p takes half of it.
 MAX_PIXELS = 4 * 1024 * 1024
@@ -133,9 +134,19 @@ def iphone_present():
         try:
             if (entry / "product").read_text().strip() == "iPhone":
                 return True
-        except FileNotFoundError:
+        except OSError:  # includes a device that is just being unplugged
             continue
     return False
+
+
+def unplugged():
+    """Whether a failure comes from unplugging, which the system may notice a little later."""
+    deadline = time.monotonic() + UNPLUG_GRACE
+    while iphone_present():
+        if time.monotonic() >= deadline:
+            return False
+        time.sleep(0.05)
+    return True
 
 
 def connect(device):
@@ -590,6 +601,9 @@ class App:
                     raise ConnectionError("iPhone missing from usbmuxd")
                 return self.set_state("absent")
         except (OSError, ValueError, KeyError, TypeError, struct.error):
+            # usbmuxd stops with the last iPhone but can leave its socket behind.
+            if not iphone_present():
+                return self.set_state("absent")
             if not self.enabled:
                 return self.set_state("off")
             return self.set_state("error", "usb")
@@ -616,6 +630,8 @@ class App:
             if not self.is_starting():
                 self.set_state("waiting")
         except (OSError, ValueError, struct.error):
+            if unplugged():
+                return self.set_state("absent")
             self.set_state("error", "stream")
         if not self.enabled:
             self.set_state("off")
