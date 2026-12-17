@@ -24,8 +24,8 @@ def jpeg(width=1280, height=720, sof=0xC0, scan=b"\x12\xff\x00\xff\xd0\x34", end
 class WebcamTests(unittest.TestCase):
     def setUp(self):
         state = self.enterContext(tempfile.TemporaryDirectory())
-        self.enterContext(patch.multiple(
-            p, STATE=state, ENABLED_FILE=os.path.join(state, "enabled"), HEIGHT_FILE=os.path.join(state, "height")))
+        self.enterContext(patch.multiple(p, STATE=state, **{
+            f"{name}_FILE": os.path.join(state, name) for name in ("ENABLED", "HEIGHT", "CAMERA", "MIRROR")}))
         self.app = p.App()
         self.app.enabled = True
         self.app.emit = Mock()
@@ -64,6 +64,23 @@ class WebcamTests(unittest.TestCase):
         for enabled in (True, False):
             self.app.set_enabled(enabled)
             self.assertEqual(p.App().enabled, enabled)
+
+    def test_settings_survive_restart(self):
+        self.assertIsNone(self.app.camera)
+        self.assertEqual(self.app.height, 720)
+        with patch.object(p.sys, "stdin", ["camera 3\n", "height 1080\n", "mirror off\n"]), \
+                patch.object(p.os, "_exit"), patch.object(p.shutil, "rmtree"):
+            self.app.read_commands()
+        app = p.App()
+        self.assertEqual((app.camera, app.height, app.load(p.MIRROR_FILE)), (3, 1080, "off"))
+
+    def test_invalid_settings_are_ignored(self):
+        for content in (b"", b"\xff", b"-1", b"999999", b"\xc2\xb2"):
+            for path in (p.CAMERA_FILE, p.HEIGHT_FILE):
+                with open(path, "wb") as file:
+                    file.write(content)
+            app = p.App()
+            self.assertEqual((app.camera, app.height), (None, 720))
 
     def test_unreadable_choice_means_off(self):
         for content in (b"", b"\xff", b"yes"):
@@ -214,8 +231,10 @@ class DeviceTests(unittest.TestCase):
     def test_switch_camera(self):
         app = p.App()
         app.phone, app.camera_wanted = 1, 0
-        with patch.object(p, "http") as http:
+        with patch.object(p, "http") as http, patch.object(p, "camera_list", return_value=["Front", "Back"]):
             app.switch_camera()
+            app.switch_camera()
+            app.camera_wanted = 3  # this iPhone has no such camera
             app.switch_camera()
         http.assert_called_once_with(1, b"PUT /v1/camera/active/0")
 

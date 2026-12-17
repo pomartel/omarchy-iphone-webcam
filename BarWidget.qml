@@ -234,7 +234,7 @@ BarWidget {
             height: root.controlHeight
             tooltipText: strings.t("mirror")
             foreground: root.service && root.service.mirrored ? Commons.Color.accent : Commons.Color.popups.text
-            onClicked: root.service.mirrored = !root.service.mirrored
+            onClicked: root.service.toggleMirror()
           }
 
           Control {

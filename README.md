@@ -59,12 +59,15 @@ Upgrading from **iPhone**? The old camera name still works. To rename it, update
 
 Click the name of the camera to choose another: front, back, telephoto or ultra wide,
 depending on the iPhone. The video freezes for a second or two during the switch.
-The choice lasts until the shell restarts. The front camera has no light.
+The front camera has no light.
 
 Click the zoom value to reset to 1×. Focus, zoom and flashlight controls
 act on the phone. Mirroring affects only the preview. Controls depend on
 the iOS app and camera. The plugin uses an unofficial DroidCam protocol
 that may change with app updates.
+
+The plugin remembers the camera, resolution, mirroring and whether the webcam is on,
+even after a restart. The microphone always starts off.
 
 **Closing the preview keeps video streaming.** When no app reads the
 camera, the plugin reduces decoding to one frame per second. Use the power
@@ -113,8 +116,7 @@ especially if you have since added another virtual camera.
 ```bash
 sudo rm -i /etc/modules-load.d/phone-webcam.conf /etc/modprobe.d/phone-webcam.conf
 sudo rm -i /etc/udev/rules.d/71-phone-webcam.rules
-rm -i "${XDG_STATE_HOME:-$HOME/.local/state}/phone-webcam-height" \
-  "${XDG_STATE_HOME:-$HOME/.local/state}/phone-webcam-enabled"
+rm -i "${XDG_STATE_HOME:-$HOME/.local/state}/phone-webcam-"{enabled,height,camera,mirror}
 ```
 
 Skip the udev command if you did not install the optional rule. The rule

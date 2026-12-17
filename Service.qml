@@ -31,6 +31,10 @@ Item {
 
   function setCamera(on) { send(on ? "on" : "off") }
   function toggleHeight() { send("height " + (videoHeight === 1080 ? 720 : 1080)) }
+  function toggleMirror() {
+    mirrored = !mirrored
+    send(mirrored ? "mirror on" : "mirror off")
+  }
   function send(command) { if (helper.running) helper.write(command + "\n") }
 
   onPreviewsChanged: {
@@ -69,6 +73,8 @@ Item {
       camera = message.camera
     } else if (message.height) {
       videoHeight = message.height
+    } else if (message.mirrored !== undefined) {
+      mirrored = message.mirrored === true
     } else if (message.used !== undefined) {
       used = message.used === true
     } else if (message.state) {

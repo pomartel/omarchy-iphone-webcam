@@ -3,11 +3,11 @@
 
 Talks to usbmuxd directly, so neither iproxy nor the DroidCam client is needed.
 stdout: one JSON object per line, {"state": ..., "error": ...}, {"frame": path} or
-{"used": whether an app reads the camera}, {"height": 720 or 1080} or
+{"used": whether an app reads the camera}, {"height": 720 or 1080}, {"mirrored": bool} or
 {"zoom": level, "zoomMin": ..., "zoomMax": ..., "light": bool or null without a light,
 "camera": index, "cameras": [names]}, as the phone reports them.
 stdin: on, off, preview on, preview off, height 720, height 1080, zoom in, zoom out, zoom reset,
-focus, light, camera INDEX, mic on, mic off. Exits when stdin closes.
+focus, light, camera INDEX, mirror on, mirror off, mic on, mic off. Exits when stdin closes.
 States: absent, waiting (DroidCam is not open on the phone), starting (turned back on),
 live, off, error.
 """
@@ -72,6 +72,8 @@ RUNTIME = os.path.join(os.environ.get("XDG_RUNTIME_DIR") or f"/run/user/{os.getu
 STATE = os.environ.get("XDG_STATE_HOME") or os.path.expanduser("~/.local/state")
 HEIGHT_FILE = os.path.join(STATE, "phone-webcam-height")
 ENABLED_FILE = os.path.join(STATE, "phone-webcam-enabled")
+CAMERA_FILE = os.path.join(STATE, "phone-webcam-camera")
+MIRROR_FILE = os.path.join(STATE, "phone-webcam-mirror")
 
 
 class AppClosed(ConnectionRefusedError):
@@ -393,7 +395,7 @@ class App:
         self.mic = Microphone(connect, recv_exact, self.emit)
         self.info_wanted = threading.Event()
         self.zoom_reset = False
-        self.camera = None  # chosen in the panel; DroidCam returns to Back with every stream
+        self.camera = self.load_camera()  # chosen in the panel; DroidCam returns to Back with every stream
         self.camera_wanted = None
         self.wake = threading.Event()
         self.preview_index = 0
@@ -419,15 +421,18 @@ class App:
 
     def load_enabled(self):
         """Filming starts by itself only once the user has turned the camera on."""
-        try:
-            with open(ENABLED_FILE) as file:
-                return file.read().strip() == "on"
-        except (OSError, ValueError):
-            return False
+        return self.load(ENABLED_FILE) == "on"
 
     def set_enabled(self, enabled):
         self.enabled = enabled
         self.save(ENABLED_FILE, "on" if enabled else "off")
+
+    def load(self, path):
+        try:
+            with open(path) as file:
+                return file.read().strip()
+        except (OSError, ValueError):
+            return ""
 
     def save(self, path, value):
         try:
@@ -438,12 +443,12 @@ class App:
             print(f"phonecam: cannot save {path}: {error}", file=sys.stderr)
 
     def load_height(self):
-        try:
-            with open(HEIGHT_FILE) as file:
-                height = int(file.read())
-        except (OSError, ValueError):
-            return DEFAULT_HEIGHT
-        return height if height in SIZES else DEFAULT_HEIGHT
+        height = self.load(HEIGHT_FILE)
+        return next((size for size in SIZES if str(size) == height), DEFAULT_HEIGHT)
+
+    def load_camera(self):
+        camera = self.load(CAMERA_FILE)
+        return int(camera) if re.fullmatch("[0-9]{1,2}", camera) else None
 
     def set_height(self, height):
         self.height = height
@@ -471,7 +476,10 @@ class App:
                 self.info_wanted.set()
             elif command.startswith("camera ") and command[7:].isdecimal():
                 self.camera = self.camera_wanted = int(command[7:])
+                self.save(CAMERA_FILE, self.camera)
                 self.info_wanted.set()
+            elif command in ("mirror on", "mirror off"):
+                self.save(MIRROR_FILE, command[7:])
             elif command in CONTROLS:
                 self.controls.put(CONTROLS[command])
             self.wake.set()
@@ -562,6 +570,9 @@ class App:
         phone, wanted, self.camera_wanted = self.phone, self.camera_wanted, None
         if wanted is not None and phone is not None:
             try:
+                cameras = camera_list(phone)
+                if cameras and wanted >= len(cameras):
+                    return  # chosen on an iPhone with more cameras
                 http(phone, b"PUT /v1/camera/active/%d" % wanted)
             except (OSError, ValueError, HTTPException, struct.error) as error:
                 print(f"phonecam: cannot switch cameras: {error}", file=sys.stderr)
@@ -639,6 +650,7 @@ class App:
     def run(self):
         os.makedirs(RUNTIME, mode=0o700, exist_ok=True)
         self.emit(height=self.height)
+        self.emit(mirrored=self.load(MIRROR_FILE) != "off")
         threading.Thread(target=self.read_commands, daemon=True).start()
         threading.Thread(target=self.follow_info, daemon=True).start()
         while True:
